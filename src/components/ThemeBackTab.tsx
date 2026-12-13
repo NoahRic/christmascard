@@ -93,7 +93,7 @@ export function ThemeBackTab({ project, onUpdate }: ThemeBackTabProps) {
               style={{ minHeight: 46 }}
               value={project.headerText}
               onChange={(e) => onUpdate({ headerText: e.target.value })}
-              placeholder={'Merry Christmas 2026\nThe Miller Family'}
+              placeholder={'Merry Christmas 2026\nThe Richards Family'}
             />
           </label>
         )}
@@ -108,7 +108,7 @@ export function ThemeBackTab({ project, onUpdate }: ThemeBackTabProps) {
               style={{ minHeight: 46 }}
               value={project.footerText}
               onChange={(e) => onUpdate({ footerText: e.target.value })}
-              placeholder="With love from the Miller Family"
+              placeholder="With love from the Richards Family"
             />
           </label>
         )}

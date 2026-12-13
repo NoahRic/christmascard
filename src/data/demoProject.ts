@@ -132,7 +132,7 @@ export const DEMO_ITEMS = [
 export function createDemoProject(): CardProject {
   return {
     id: 'default-holiday-insert',
-    title: 'Miller Family Holiday Insert',
+    title: 'Richards Family Holiday Insert',
     updatedAt: Date.now(),
     isDemo: true,
     trimPresetId: '4x6',
@@ -145,14 +145,14 @@ export function createDemoProject(): CardProject {
     greetingSlotIndex: null,
     greetingTileHeadline: 'Season’s Greetings',
     greetingTileSubtext:
-      'Wishing you warmth, laughter, and joy in the year ahead.\n— The Miller Family, 2026',
+      'Wishing you warmth, laughter, and joy in the year ahead.\n— The Richards Family, 2026',
     themeId: 'pine-holly',
     borderWidthIn: 0.24,
     photoGapIn: 0.07,
     cornerRadiusIn: 0.04,
     headerPosition: 'top',
     headerText: 'Merry Christmas 2026',
-    footerText: 'With love from the Miller Family',
+    footerText: 'With love from the Richards Family',
     showFrontNumbers: false,
     backStyle: 'thumbnail-list',
     backInkMode: 'festive',

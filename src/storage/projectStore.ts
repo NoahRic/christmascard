@@ -4,19 +4,38 @@ import type { CardProject } from '../types';
 
 const PROJECT_STORAGE_KEY = 'yuletide-press-active-project-v1';
 
+function upgradeLegacyDemoNames(proj: CardProject): CardProject {
+  if (!proj.isDemo) return proj;
+  return {
+    ...proj,
+    title:
+      proj.title === 'Miller Family Holiday Insert'
+        ? 'Richards Family Holiday Insert'
+        : proj.title,
+    greetingTileSubtext: proj.greetingTileSubtext.replace(
+      '— The Miller Family, 2026',
+      '— The Richards Family, 2026'
+    ),
+    footerText:
+      proj.footerText === 'With love from the Miller Family'
+        ? 'With love from the Richards Family'
+        : proj.footerText,
+  };
+}
+
 export async function loadSavedProject(): Promise<CardProject> {
   try {
     const saved = await get<CardProject>(PROJECT_STORAGE_KEY);
     if (saved && typeof saved === 'object' && Array.isArray(saved.items)) {
       const defaults = createDemoProject();
-      return {
+      return upgradeLegacyDemoNames({
         ...defaults,
         ...saved,
         printConfig: {
           ...defaults.printConfig,
           ...(saved.printConfig ?? {}),
         },
-      };
+      });
     }
   } catch {
     // Fallback if IndexedDB is blocked in private browsing
@@ -26,14 +45,14 @@ export async function loadSavedProject(): Promise<CardProject> {
         const parsed = JSON.parse(raw) as CardProject;
         if (parsed && Array.isArray(parsed.items)) {
           const defaults = createDemoProject();
-          return {
+          return upgradeLegacyDemoNames({
             ...defaults,
             ...parsed,
             printConfig: {
               ...defaults.printConfig,
               ...(parsed.printConfig ?? {}),
             },
-          };
+          });
         }
       }
     } catch {

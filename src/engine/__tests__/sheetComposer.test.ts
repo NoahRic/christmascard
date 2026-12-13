@@ -137,7 +137,7 @@ describe('gridLayout & greeting tile sequential mapping', () => {
     proj.headerText = 'Merry Christmas 2026';
     const singleLayout = computeCardLayout(proj);
 
-    proj.headerText = 'Merry Christmas 2026\nThe Miller Family';
+    proj.headerText = 'Merry Christmas 2026\nThe Richards Family';
     const multiLayout = computeCardLayout(proj);
 
     expect(multiLayout.headerRectIn).not.toBeNull();
