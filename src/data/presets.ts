@@ -197,7 +197,7 @@ export const THEME_META: Record<ThemeId, ThemeMeta> = {
   'pine-holly': {
     id: 'pine-holly',
     name: 'Pine & Holly Botanical',
-    tagline: 'Spiky holly leaves & crimson berries on warm cream',
+    tagline: 'Classic holly leaves & crimson berries on warm cream',
     category: 'Botanical',
     swatchColors: ['#1B4A2E', '#B21E26', '#FAF6EE'],
     textColor: '#1B3B2B',
