@@ -1,9 +1,11 @@
-import { THEME_LIST } from '../data/presets';
+import { useState } from 'react';
+import { THEME_CATEGORIES, THEME_LIST } from '../data/presets';
 import type {
   BackInkMode,
   BackStyle,
   CardProject,
   HeaderPosition,
+  ThemeCategory,
 } from '../types';
 
 interface ThemeBackTabProps {
@@ -37,31 +39,67 @@ const BACK_STYLES: Array<{ id: BackStyle; title: string; sub: string }> = [
 ];
 
 export function ThemeBackTab({ project, onUpdate }: ThemeBackTabProps) {
+  const [selectedCategory, setSelectedCategory] = useState<'All' | ThemeCategory>('All');
+
+  const visibleThemes =
+    selectedCategory === 'All'
+      ? THEME_LIST
+      : THEME_LIST.filter((t) => t.category === selectedCategory);
+
   return (
     <>
       <section className="panel-section">
-        <h2 className="section-title">Christmas Stationery Theme</h2>
-        <div className="theme-grid">
-          {THEME_LIST.map((theme) => (
+        <div className="section-header">
+          <h2 className="section-title">Christmas Stationery Theme</h2>
+          <span className="hint-badge">{THEME_LIST.length} styles</span>
+        </div>
+
+        <div className="theme-filter-row" role="tablist" aria-label="Filter themes by style">
+          <button
+            type="button"
+            className={`theme-filter-chip ${selectedCategory === 'All' ? 'active' : ''}`}
+            onClick={() => setSelectedCategory('All')}
+          >
+            All
+          </button>
+          {THEME_CATEGORIES.map((cat) => (
             <button
-              key={theme.id}
+              key={cat}
               type="button"
-              className={`theme-card ${project.themeId === theme.id ? 'active' : ''}`}
-              onClick={() => onUpdate({ themeId: theme.id })}
+              className={`theme-filter-chip ${selectedCategory === cat ? 'active' : ''}`}
+              onClick={() => setSelectedCategory(cat)}
             >
-              <div className="theme-swatches">
-                {theme.swatchColors.map((hex, i) => (
-                  <span
-                    key={`${theme.id}-${i}`}
-                    className="theme-dot"
-                    style={{ background: hex }}
-                  />
-                ))}
-              </div>
-              <span className="theme-name">{theme.name}</span>
-              <span className="theme-tag">{theme.tagline}</span>
+              {cat}
             </button>
           ))}
+        </div>
+
+        <div className="theme-grid-scroll">
+          <div className="theme-grid">
+            {visibleThemes.map((theme) => (
+              <button
+                key={theme.id}
+                type="button"
+                className={`theme-card ${project.themeId === theme.id ? 'active' : ''}`}
+                onClick={() => onUpdate({ themeId: theme.id })}
+              >
+                <div className="theme-card-top">
+                  <div className="theme-swatches">
+                    {theme.swatchColors.map((hex, i) => (
+                      <span
+                        key={`${theme.id}-${i}`}
+                        className="theme-dot"
+                        style={{ background: hex }}
+                      />
+                    ))}
+                  </div>
+                  <span className="theme-cat-tag">{theme.category}</span>
+                </div>
+                <span className="theme-name">{theme.name}</span>
+                <span className="theme-tag">{theme.tagline}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 

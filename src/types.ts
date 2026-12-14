@@ -10,13 +10,29 @@ export type Orientation = 'portrait' | 'landscape';
 
 export type GridMode = 'uniform' | 'hero-9' | 'hero-6' | 'hero-5';
 
+export type ThemeCategory = 'Classic' | 'Botanical' | 'Cozy' | 'Winter' | 'Luxe';
+
 export type ThemeId =
   | 'pine-holly'
   | 'candy-cane'
   | 'cream-gold'
   | 'winter-navy'
   | 'tartan-plaid'
-  | 'minimalist';
+  | 'minimalist'
+  | 'evergreen-forest'
+  | 'mistletoe-ivory'
+  | 'winter-berries'
+  | 'poinsettia-crimson'
+  | 'ornament-garland'
+  | 'string-lights'
+  | 'classic-ribbon'
+  | 'gingerbread-kraft'
+  | 'buffalo-plaid'
+  | 'nordic-knit'
+  | 'birch-woodland'
+  | 'frost-glacier'
+  | 'starry-midnight'
+  | 'art-deco-gala';
 
 export type HeaderPosition = 'top' | 'bottom' | 'both' | 'none';
 

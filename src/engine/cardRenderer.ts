@@ -249,14 +249,14 @@ function drawGreetingTile(
   dpi: number
 ) {
   const meta = THEME_META[project.themeId];
-  const isDarkTheme = project.themeId === 'winter-navy';
+  const isDarkTheme = Boolean(meta.isDark);
 
   ctx.save();
   roundedRectPath(ctx, x, y, w, h, radius);
-  ctx.fillStyle = isDarkTheme ? '#1A304F' : '#FFFDF8';
+  ctx.fillStyle = isDarkTheme ? (meta.greetingTileBg ?? '#1A304F') : '#FFFDF8';
   ctx.fill();
 
-  ctx.strokeStyle = isDarkTheme ? '#C5D8EA' : meta.accentColor;
+  ctx.strokeStyle = meta.accentColor;
   ctx.lineWidth = Math.max(1, (0.9 * dpi) / 72);
   ctx.stroke();
 
@@ -270,7 +270,7 @@ function drawGreetingTile(
     Math.max(0, radius - innerInset * 0.5)
   );
   ctx.strokeStyle = isDarkTheme
-    ? 'rgba(197,216,234,0.35)'
+    ? 'rgba(245,236,214,0.34)'
     : 'rgba(181,142,62,0.45)';
   ctx.lineWidth = Math.max(0.6, (0.5 * dpi) / 72);
   ctx.stroke();
@@ -283,7 +283,7 @@ function drawGreetingTile(
   // Small festive diamond ornament
   const ornY = y + h * 0.2;
   const ornR = Math.max(2, Math.min(w, h) * 0.032);
-  ctx.fillStyle = isDarkTheme ? '#D6E2EE' : meta.accentColor;
+  ctx.fillStyle = meta.accentColor;
   ctx.beginPath();
   ctx.moveTo(cx, ornY - ornR);
   ctx.lineTo(cx + ornR, ornY);
@@ -360,7 +360,7 @@ export function renderCardFront(
   const bleedPx = (options?.bleedIn ?? 0) * dpi;
   const borderPx = layout.borderIn * dpi;
   const meta = THEME_META[project.themeId];
-  const isDarkBg = project.themeId === 'winter-navy';
+  const isDarkBg = Boolean(meta.isDark);
 
   drawFrontThemeFrame({
     ctx,
@@ -406,7 +406,7 @@ export function renderCardFront(
       6,
       '"Cormorant Garamond", Georgia, serif',
       '600',
-      isDarkBg ? '#D6E2EE' : meta.textColor
+      isDarkBg ? meta.accentColor : meta.textColor
     );
   }
 
@@ -580,11 +580,13 @@ export function renderCardBack(
 
   const inkPrimary = isBw
     ? '#141414'
-    : project.themeId === 'winter-navy'
-      ? '#13233A'
-      : meta.textColor;
+    : (meta.backInkColor ?? meta.textColor);
   const inkBody = isBw ? '#2C2C2C' : '#3E3831';
-  const inkAccent = isBw ? '#333333' : meta.accentColor;
+  const inkAccent = isBw
+    ? '#333333'
+    : meta.isDark
+      ? meta.backBorderColor
+      : meta.accentColor;
   const lineMuted = isBw ? '#CFCFCF' : 'rgba(130, 120, 105, 0.35)';
 
   const padPx = Math.max(borderPx * 0.85, 0.19 * dpi);
