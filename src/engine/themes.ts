@@ -10,70 +10,349 @@ export interface ThemeDrawContext {
   dpi: number;
 }
 
-function drawPineBough(
+function traceHollyLeafPath(
   ctx: CanvasRenderingContext2D,
-  originX: number,
-  originY: number,
+  length: number,
+  halfWidth: number
+) {
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+
+  // Upper margin: 3 sharp spine tips with deep concave holly scallops
+  ctx.quadraticCurveTo(
+    length * 0.11,
+    -halfWidth * 0.28,
+    length * 0.24,
+    -halfWidth * 0.78
+  );
+  ctx.quadraticCurveTo(
+    length * 0.39,
+    -halfWidth * 0.34,
+    length * 0.53,
+    -halfWidth * 1.0
+  );
+  ctx.quadraticCurveTo(
+    length * 0.67,
+    -halfWidth * 0.3,
+    length * 0.79,
+    -halfWidth * 0.74
+  );
+  ctx.quadraticCurveTo(
+    length * 0.87,
+    -halfWidth * 0.2,
+    length,
+    0
+  );
+
+  // Lower margin: symmetric 3 sharp spine tips back to base
+  ctx.quadraticCurveTo(
+    length * 0.87,
+    halfWidth * 0.2,
+    length * 0.79,
+    halfWidth * 0.74
+  );
+  ctx.quadraticCurveTo(
+    length * 0.67,
+    halfWidth * 0.3,
+    length * 0.53,
+    halfWidth * 1.0
+  );
+  ctx.quadraticCurveTo(
+    length * 0.39,
+    halfWidth * 0.34,
+    length * 0.24,
+    halfWidth * 0.78
+  );
+  ctx.quadraticCurveTo(
+    length * 0.11,
+    halfWidth * 0.28,
+    0,
+    0
+  );
+  ctx.closePath();
+}
+
+function drawHollyLeaf(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
   angleRad: number,
-  scalePx: number,
-  pineColor: string,
-  berryColor: string
+  length: number,
+  halfWidth: number,
+  darkGreen = '#194A2E',
+  lightGreen = '#2E6F46'
 ) {
   ctx.save();
-  ctx.translate(originX, originY);
+  ctx.translate(x, y);
   ctx.rotate(angleRad);
 
-  // Two gentle curved sprigs
-  const branches = [
-    { angle: -0.25, len: scalePx * 1.1 },
-    { angle: 0.35, len: scalePx * 0.9 },
-  ];
+  // Short woody stem
+  ctx.strokeStyle = '#143822';
+  ctx.lineWidth = Math.max(0.9, halfWidth * 0.11);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-length * 0.08, 0);
+  ctx.lineTo(length * 0.04, 0);
+  ctx.stroke();
 
-  for (const b of branches) {
-    ctx.save();
-    ctx.rotate(b.angle);
-    ctx.strokeStyle = pineColor;
-    ctx.lineWidth = Math.max(1.2, scalePx * 0.045);
-    ctx.lineCap = 'round';
+  // Base deep-green leaf fill
+  traceHollyLeafPath(ctx, length, halfWidth);
+  const baseGrad = ctx.createLinearGradient(0, 0, length, 0);
+  baseGrad.addColorStop(0, darkGreen);
+  baseGrad.addColorStop(1, '#143B24');
+  ctx.fillStyle = baseGrad;
+  ctx.fill();
+
+  // Glossy two-tone upper-half highlight clipped to leaf silhouette
+  ctx.save();
+  traceHollyLeafPath(ctx, length, halfWidth);
+  ctx.clip();
+  const topGrad = ctx.createLinearGradient(0, -halfWidth, length, 0);
+  topGrad.addColorStop(0, lightGreen);
+  topGrad.addColorStop(1, '#225937');
+  ctx.fillStyle = topGrad;
+  ctx.fillRect(-2, -halfWidth * 1.2, length + 4, halfWidth * 1.2);
+  ctx.restore();
+
+  // Crisp dark botanical outline so spine tips stay razor-sharp
+  traceHollyLeafPath(ctx, length, halfWidth);
+  ctx.strokeStyle = '#0F301C';
+  ctx.lineWidth = Math.max(0.65, halfWidth * 0.065);
+  ctx.lineJoin = 'miter';
+  ctx.miterLimit = 3;
+  ctx.stroke();
+
+  // Pale sage central midrib vein
+  ctx.strokeStyle = 'rgba(218, 238, 216, 0.72)';
+  ctx.lineWidth = Math.max(0.6, halfWidth * 0.065);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(length * 0.02, 0);
+  ctx.lineTo(length * 0.91, 0);
+  ctx.stroke();
+
+  // Delicate curved lateral veins toward each spine pair
+  ctx.strokeStyle = 'rgba(218, 238, 216, 0.42)';
+  ctx.lineWidth = Math.max(0.45, halfWidth * 0.042);
+  const veins: Array<[number, number, number]> = [
+    [0.14, 0.23, 0.64],
+    [0.36, 0.51, 0.82],
+    [0.62, 0.76, 0.58],
+  ];
+  for (const [startT, endT, yRatio] of veins) {
+    const sx = length * startT;
+    const ex = length * endT;
+    const cx = length * ((startT + endT) * 0.52);
+    const ey = halfWidth * yRatio;
+
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(b.len, 0);
+    ctx.moveTo(sx, 0);
+    ctx.quadraticCurveTo(cx, -ey * 0.35, ex, -ey);
+    ctx.moveTo(sx, 0);
+    ctx.quadraticCurveTo(cx, ey * 0.35, ex, ey);
     ctx.stroke();
-
-    // Pine needles along stem
-    const steps = 8;
-    ctx.lineWidth = Math.max(0.9, scalePx * 0.025);
-    for (let i = 1; i <= steps; i++) {
-      const t = (i / (steps + 0.5)) * b.len;
-      const needleLen = scalePx * (0.28 - (i / steps) * 0.1);
-      ctx.beginPath();
-      ctx.moveTo(t, 0);
-      ctx.lineTo(t + needleLen * 0.45, -needleLen);
-      ctx.moveTo(t, 0);
-      ctx.lineTo(t + needleLen * 0.45, needleLen);
-      ctx.stroke();
-    }
-    ctx.restore();
   }
 
-  // Three-berry holly cluster at corner hub
-  const r = Math.max(2, scalePx * 0.11);
-  const berries = [
-    { x: r * 0.4, y: r * 0.35 },
-    { x: r * 1.9, y: -r * 0.15 },
-    { x: r * 0.9, y: r * 1.65 },
-  ];
-  for (const pt of berries) {
-    ctx.fillStyle = berryColor;
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
-    ctx.fill();
+  ctx.restore();
+}
 
-    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+function drawHollyBerry(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number
+) {
+  ctx.save();
+
+  // Soft shadow to lift berry off the green leaves
+  ctx.fillStyle = 'rgba(14, 34, 21, 0.28)';
+  ctx.beginPath();
+  ctx.arc(x + radius * 0.14, y + radius * 0.16, radius * 1.02, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Glossy crimson gradient body
+  const grad = ctx.createRadialGradient(
+    x - radius * 0.32,
+    y - radius * 0.32,
+    radius * 0.1,
+    x,
+    y,
+    radius
+  );
+  grad.addColorStop(0, '#E34244');
+  grad.addColorStop(0.55, '#B21E26');
+  grad.addColorStop(1, '#731017');
+
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#681016';
+  ctx.lineWidth = Math.max(0.5, radius * 0.11);
+  ctx.stroke();
+
+  // Specular highlight dot
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.76)';
+  ctx.beginPath();
+  ctx.arc(
+    x - radius * 0.3,
+    y - radius * 0.3,
+    radius * 0.24,
+    0,
+    Math.PI * 2
+  );
+  ctx.fill();
+
+  // Tiny dark calyx dot
+  ctx.fillStyle = 'rgba(42, 9, 12, 0.65)';
+  ctx.beginPath();
+  ctx.arc(
+    x + radius * 0.32,
+    y + radius * 0.32,
+    radius * 0.13,
+    0,
+    Math.PI * 2
+  );
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawSubtlePineTuft(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  angleRad: number,
+  length: number,
+  color: string
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angleRad);
+  ctx.strokeStyle = color;
+  ctx.lineCap = 'round';
+
+  ctx.lineWidth = Math.max(0.75, length * 0.028);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(length, 0);
+  ctx.stroke();
+
+  const steps = 6;
+  ctx.lineWidth = Math.max(0.6, length * 0.018);
+  for (let i = 1; i <= steps; i++) {
+    const t = (i / (steps + 0.6)) * length;
+    const nLen = length * (0.21 - (i / steps) * 0.08);
     ctx.beginPath();
-    ctx.arc(pt.x - r * 0.28, pt.y - r * 0.28, r * 0.28, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(t, 0);
+    ctx.lineTo(t + nLen * 0.5, -nLen);
+    ctx.moveTo(t, 0);
+    ctx.lineTo(t + nLen * 0.5, nLen);
+    ctx.stroke();
   }
+  ctx.restore();
+}
+
+function drawHollyCorner(
+  ctx: CanvasRenderingContext2D,
+  cornerX: number,
+  cornerY: number,
+  flipX: 1 | -1,
+  flipY: 1 | -1,
+  scalePx: number,
+  includePineAccent = true
+) {
+  ctx.save();
+  ctx.translate(cornerX, cornerY);
+  ctx.scale(flipX, flipY);
+
+  // Delicate pine-needle sprigs tucked gently behind the holly leaves
+  if (includePineAccent) {
+    drawSubtlePineTuft(
+      ctx,
+      scalePx * 0.12,
+      scalePx * 0.04,
+      0.24,
+      scalePx * 1.4,
+      'rgba(43, 88, 60, 0.5)'
+    );
+    drawSubtlePineTuft(
+      ctx,
+      scalePx * 0.04,
+      scalePx * 0.12,
+      Math.PI / 2 - 0.24,
+      scalePx * 1.4,
+      'rgba(43, 88, 60, 0.5)'
+    );
+  }
+
+  // Smaller 3rd diagonal holly leaf tucked neatly into the corner bend
+  drawHollyLeaf(
+    ctx,
+    scalePx * 0.08,
+    scalePx * 0.08,
+    Math.PI * 0.25,
+    scalePx * 0.84,
+    scalePx * 0.25,
+    '#164128',
+    '#255E3B'
+  );
+
+  // Main horizontal holly leaf hugging the top/bottom border edge
+  drawHollyLeaf(
+    ctx,
+    scalePx * 0.1,
+    scalePx * 0.01,
+    0.065,
+    scalePx * 2.1,
+    scalePx * 0.42
+  );
+
+  // Main vertical holly leaf hugging the left/right border edge
+  drawHollyLeaf(
+    ctx,
+    scalePx * 0.01,
+    scalePx * 0.1,
+    Math.PI / 2 - 0.065,
+    scalePx * 2.1,
+    scalePx * 0.42
+  );
+
+  // Glossy 3-berry holly cluster nestled at the stem junction
+  const r = Math.max(2.1, scalePx * 0.155);
+  drawHollyBerry(ctx, scalePx * 0.23, scalePx * 0.05, r);
+  drawHollyBerry(ctx, scalePx * 0.05, scalePx * 0.23, r);
+  drawHollyBerry(ctx, scalePx * 0.03, scalePx * 0.03, r * 1.04);
+
+  ctx.restore();
+}
+
+function drawHollyEdgeAccent(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  angleRad: number,
+  scalePx: number
+) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angleRad);
+
+  drawHollyLeaf(ctx, scalePx * 0.05, 0, 0, scalePx * 1.2, scalePx * 0.27);
+  drawHollyLeaf(
+    ctx,
+    -scalePx * 0.05,
+    0,
+    Math.PI,
+    scalePx * 1.2,
+    scalePx * 0.27
+  );
+
+  const r = Math.max(1.8, scalePx * 0.115);
+  drawHollyBerry(ctx, -r * 0.72, r * 0.48, r);
+  drawHollyBerry(ctx, r * 0.72, r * 0.48, r);
+  drawHollyBerry(ctx, 0, -r * 0.58, r * 1.03);
 
   ctx.restore();
 }
@@ -173,12 +452,17 @@ export function drawFrontThemeFrame({
     const inner = inset + 0.03 * dpi;
     ctx.strokeRect(inner, inner, trimW - inner * 2, trimH - inner * 2);
 
-    const boughScale = Math.max(0.18 * dpi, Math.min(0.42 * dpi, borderPx * 1.45));
-    const cornerOffset = Math.max(0.03 * dpi, inset * 0.45);
-    drawPineBough(ctx, cornerOffset, cornerOffset, Math.PI * 0.22, boughScale, '#1F4B35', '#A92A2D');
-    drawPineBough(ctx, trimW - cornerOffset, cornerOffset, Math.PI * 0.78, boughScale, '#1F4B35', '#A92A2D');
-    drawPineBough(ctx, cornerOffset, trimH - cornerOffset, -Math.PI * 0.22, boughScale, '#1F4B35', '#A92A2D');
-    drawPineBough(ctx, trimW - cornerOffset, trimH - cornerOffset, -Math.PI * 0.78, boughScale, '#1F4B35', '#A92A2D');
+    const hollyScale = Math.max(0.14 * dpi, Math.min(0.34 * dpi, borderPx));
+    const cornerOffset = Math.max(0.055 * dpi, inset * 1.16);
+    drawHollyCorner(ctx, cornerOffset, cornerOffset, 1, 1, hollyScale, true);
+    drawHollyCorner(ctx, trimW - cornerOffset, cornerOffset, -1, 1, hollyScale, true);
+    drawHollyCorner(ctx, cornerOffset, trimH - cornerOffset, 1, -1, hollyScale, true);
+    drawHollyCorner(ctx, trimW - cornerOffset, trimH - cornerOffset, -1, -1, hollyScale, true);
+
+    if (trimH > hollyScale * 7.5) {
+      drawHollyEdgeAccent(ctx, cornerOffset, trimH / 2, Math.PI / 2, hollyScale);
+      drawHollyEdgeAccent(ctx, trimW - cornerOffset, trimH / 2, Math.PI / 2, hollyScale);
+    }
     return;
   }
 
@@ -371,8 +655,10 @@ export function drawBackThemeFrame({
 
   // Delicate subtle corner accent on back
   if (themeId === 'pine-holly') {
-    drawPineBough(ctx, inset * 0.75, inset * 0.75, Math.PI * 0.22, 0.2 * dpi, '#2B533D', '#A92A2D');
-    drawPineBough(ctx, trimW - inset * 0.75, trimH - inset * 0.75, -Math.PI * 0.78, 0.2 * dpi, '#2B533D', '#A92A2D');
+    const backHollyScale = Math.max(0.11 * dpi, Math.min(0.16 * dpi, borderPx * 0.65));
+    const cornerOffset = Math.max(0.05 * dpi, inset * 0.96);
+    drawHollyCorner(ctx, cornerOffset, cornerOffset, 1, 1, backHollyScale, false);
+    drawHollyCorner(ctx, trimW - cornerOffset, trimH - cornerOffset, -1, -1, backHollyScale, false);
   } else if (themeId === 'winter-navy') {
     drawSnowflake(ctx, inset + 0.11 * dpi, inset + 0.11 * dpi, 0.08 * dpi, 'rgba(44, 70, 104, 0.45)');
     drawSnowflake(ctx, trimW - inset - 0.11 * dpi, trimH - inset - 0.11 * dpi, 0.08 * dpi, 'rgba(44, 70, 104, 0.45)');
