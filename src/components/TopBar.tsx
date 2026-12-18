@@ -16,6 +16,7 @@ interface TopBarProps {
   isDemo: boolean;
   saveStatus: 'saved' | 'saving';
   exporting: boolean;
+  exportDpiLabel: string;
   onChangeTitle: (title: string) => void;
   onLoadDemo: () => void;
   onClearPhotos: () => void;
@@ -29,6 +30,7 @@ export function TopBar({
   isDemo,
   saveStatus,
   exporting,
+  exportDpiLabel,
   onChangeTitle,
   onLoadDemo,
   onClearPhotos,
@@ -146,7 +148,9 @@ export function TopBar({
           disabled={exporting}
         >
           <Download size={15} />
-          {exporting ? 'Rendering 300 DPI…' : 'Download 300 DPI PDF'}
+          {exporting
+            ? `Rendering ${exportDpiLabel}…`
+            : `Download ${exportDpiLabel} PDF`}
         </button>
       </div>
     </header>

@@ -6,6 +6,7 @@ import {
   computeSheetImposition,
   getBackRotationDeg,
 } from '../sheetComposer';
+import { formatExportDpiLabel, getExportDpis } from '../../utils/pdfExporter';
 
 describe('sheetComposer imposition & duplex geometry', () => {
   it('places 4x6 inserts 2-up rotated -90 deg on US Letter with symmetric margins', () => {
@@ -151,5 +152,34 @@ describe('gridLayout & greeting tile sequential mapping', () => {
     expect(multiLayout.gridBoundsIn.yIn).toBeGreaterThan(
       singleLayout.gridBoundsIn.yIn
     );
+  });
+
+  it('resolves Normal (300/300) and High (720/600 home, 600/600 Kinkos) export DPIs', () => {
+    expect(
+      getExportDpis({ workflow: 'home-split', printQuality: 'normal' })
+    ).toEqual({ frontDpi: 300, backDpi: 300 });
+    expect(
+      getExportDpis({ workflow: 'kinkos-duplex', printQuality: 'normal' })
+    ).toEqual({ frontDpi: 300, backDpi: 300 });
+
+    expect(
+      getExportDpis({ workflow: 'home-split', printQuality: 'high' })
+    ).toEqual({ frontDpi: 720, backDpi: 600 });
+    expect(
+      getExportDpis({ workflow: 'home-manual-duplex', printQuality: 'high' })
+    ).toEqual({ frontDpi: 720, backDpi: 600 });
+    expect(
+      getExportDpis({ workflow: 'kinkos-duplex', printQuality: 'high' })
+    ).toEqual({ frontDpi: 600, backDpi: 600 });
+
+    expect(
+      formatExportDpiLabel({ workflow: 'home-split', printQuality: 'high' })
+    ).toBe('720/600 DPI');
+    expect(
+      formatExportDpiLabel({ workflow: 'kinkos-duplex', printQuality: 'high' })
+    ).toBe('600 DPI');
+    expect(
+      formatExportDpiLabel({ workflow: 'home-split', printQuality: 'normal' })
+    ).toBe('300 DPI');
   });
 });

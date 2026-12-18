@@ -174,6 +174,7 @@ export function createDemoProject(): CardProject {
       duplexFlip: 'long-edge',
       nudgeXMm: 0,
       nudgeYMm: 0,
+      printQuality: 'normal',
     },
   };
 }

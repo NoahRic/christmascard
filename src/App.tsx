@@ -21,6 +21,8 @@ import {
   exportSingleCardPng,
   exportSplitBackPdf,
   exportSplitFrontPdf,
+  formatExportDpiLabel,
+  getExportDpis,
   renderPrintPagesDataUrls,
 } from './utils/pdfExporter';
 
@@ -254,16 +256,19 @@ export function App() {
     [showToast]
   );
 
+  const exportDpiLabel = formatExportDpiLabel(project.printConfig);
+
   const handlePrimaryPdfExport = useCallback(() => {
+    const label = formatExportDpiLabel(project.printConfig);
     if (project.printConfig.workflow === 'home-split') {
       void runExport(async () => {
         await exportSplitFrontPdf(project, imageCacheRef.current);
         await exportSplitBackPdf(project, imageCacheRef.current);
-      }, 'Downloaded Front & Back 300 DPI PDFs');
+      }, `Downloaded Front & Back ${label} PDFs`);
     } else {
       void runExport(
         () => exportDuplexPdf(project, imageCacheRef.current),
-        'Downloaded 2-Page 300 DPI Duplex PDF'
+        `Downloaded 2-Page ${label} Duplex PDF`
       );
     }
   }, [project, runExport]);
@@ -298,6 +303,7 @@ export function App() {
           isDemo={project.isDemo}
           saveStatus={saveStatus}
           exporting={exporting}
+          exportDpiLabel={exportDpiLabel}
           onChangeTitle={(title) => updateProject({ title })}
           onLoadDemo={handleLoadDemo}
           onClearPhotos={handleClearDemo}
@@ -381,32 +387,36 @@ export function App() {
                   onExportDuplexPdf={() =>
                     runExport(
                       () => exportDuplexPdf(project, imageCacheRef.current),
-                      'Downloaded 2-Page 300 DPI Duplex PDF'
+                      `Downloaded 2-Page ${exportDpiLabel} Duplex PDF`
                     )
                   }
                   onExportSplitFrontPdf={() =>
                     runExport(
                       () => exportSplitFrontPdf(project, imageCacheRef.current),
-                      'Downloaded Front Photo Sheet PDF'
+                      `Downloaded Front Photo Sheet (${getExportDpis(project.printConfig).frontDpi} DPI)`
                     )
                   }
                   onExportSplitBackPdf={() =>
                     runExport(
                       () => exportSplitBackPdf(project, imageCacheRef.current),
-                      'Downloaded Back Caption Sheet PDF'
+                      `Downloaded Back Caption Sheet (${getExportDpis(project.printConfig).backDpi} DPI)`
                     )
                   }
-                  onExportCardPng={(side) =>
-                    runExport(
+                  onExportCardPng={(side) => {
+                    const { frontDpi, backDpi } = getExportDpis(
+                      project.printConfig
+                    );
+                    const dpi = side === 'front' ? frontDpi : backDpi;
+                    return runExport(
                       () =>
                         exportSingleCardPng(
                           project,
                           imageCacheRef.current,
                           side
                         ),
-                      `Downloaded 300 DPI ${side} PNG`
-                    )
-                  }
+                      `Downloaded ${dpi} DPI ${side} PNG`
+                    );
+                  }}
                   onBrowserPrint={handleBrowserPrint}
                 />
               )}

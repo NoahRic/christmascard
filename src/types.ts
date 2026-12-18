@@ -53,6 +53,8 @@ export type CutSpacingMode = 'edge-to-edge' | 'spaced-bleed';
 
 export type DuplexFlip = 'long-edge' | 'short-edge';
 
+export type PrintQuality = 'normal' | 'high';
+
 export interface CardPhotoItem {
   id: string;
   dataUrl: string;
@@ -78,6 +80,7 @@ export interface PrintConfig {
   duplexFlip: DuplexFlip;
   nudgeXMm: number;
   nudgeYMm: number;
+  printQuality: PrintQuality;
 }
 
 export interface CardProject {

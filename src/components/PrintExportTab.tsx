@@ -19,9 +19,11 @@ import type {
   CardProject,
   NUpMode,
   PrintConfig,
+  PrintQuality,
   PrintWorkflow,
   SheetPresetId,
 } from '../types';
+import { formatExportDpiLabel, getExportDpis } from '../utils/pdfExporter';
 
 interface PrintExportTabProps {
   project: CardProject;
@@ -347,63 +349,114 @@ export function PrintExportTab({
       )}
 
       <section className="panel-section">
-        <h2 className="section-title">Download Print Files (300 DPI)</h2>
-
-        {pc.workflow === 'home-split' ? (
-          <div className="slot-list" style={{ gap: 8 }}>
-            <button
-              type="button"
-              className="btn btn-primary btn-full"
-              disabled={exporting}
-              onClick={onExportSplitFrontPdf}
-            >
-              <Download size={15} />
-              1. Download Front Photo Sheet PDF
-            </button>
-            <button
-              type="button"
-              className="btn btn-berry btn-full"
-              disabled={exporting}
-              onClick={onExportSplitBackPdf}
-            >
-              <Download size={15} />
-              2. Download Back Caption Sheet PDF (8.5×11)
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="btn btn-primary btn-full"
-            disabled={exporting}
-            onClick={onExportDuplexPdf}
-          >
-            <Download size={15} />
-            {exporting
-              ? 'Generating 300 DPI PDF…'
-              : 'Download 2-Page Duplex 300 DPI PDF'}
-          </button>
-        )}
-
-        <div className="field-row">
-          <button
-            type="button"
-            className="btn btn-sm"
-            disabled={exporting}
-            onClick={() => onExportCardPng('front')}
-          >
-            <FileImage size={13} />
-            Front 300 DPI PNG
-          </button>
-          <button
-            type="button"
-            className="btn btn-sm"
-            disabled={exporting}
-            onClick={() => onExportCardPng('back')}
-          >
-            <FileImage size={13} />
-            Back 300 DPI PNG
-          </button>
+        <div className="section-header">
+          <h2 className="section-title">Print Quality</h2>
+          <span className="hint-badge">{formatExportDpiLabel(pc)}</span>
         </div>
+
+        <div className="pill-group">
+          {([
+            { id: 'normal', label: 'Normal (300 DPI)' },
+            {
+              id: 'high',
+              label:
+                pc.workflow === 'kinkos-duplex'
+                  ? 'High (600 DPI)'
+                  : 'High (720 / 600 DPI)',
+            },
+          ] as Array<{ id: PrintQuality; label: string }>).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              className={`pill-btn ${(pc.printQuality ?? 'normal') === opt.id ? 'active' : ''}`}
+              onClick={() => updatePrint({ printQuality: opt.id })}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        <p className="muted-note" style={{ margin: '6px 0 0' }}>
+          {(pc.printQuality ?? 'normal') === 'high'
+            ? pc.workflow === 'kinkos-duplex'
+              ? 'Front 600 DPI · Back 600 DPI lossless PNG for sharp duplex prints.'
+              : 'Front 720 DPI (photo inkjet finest) · Back 600 DPI lossless PNG (crisp laser text).'
+            : 'Front 300 DPI · Back 300 DPI lossless PNG — fast exports and compact PDFs.'}
+        </p>
+      </section>
+
+      <section className="panel-section">
+        <h2 className="section-title">
+          Download Print Files ({formatExportDpiLabel(pc)})
+        </h2>
+
+        {(() => {
+          const { frontDpi, backDpi } = getExportDpis(pc);
+          const dpiLabel = formatExportDpiLabel(pc);
+          return (
+            <>
+              {pc.workflow === 'home-split' ? (
+                <div className="slot-list" style={{ gap: 8 }}>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-full"
+                    disabled={exporting}
+                    onClick={onExportSplitFrontPdf}
+                  >
+                    <Download size={15} />
+                    {exporting
+                      ? `Generating ${frontDpi} DPI PDF…`
+                      : `1. Download Front Photo Sheet (${frontDpi} DPI)`}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-berry btn-full"
+                    disabled={exporting}
+                    onClick={onExportSplitBackPdf}
+                  >
+                    <Download size={15} />
+                    {exporting
+                      ? `Generating ${backDpi} DPI PDF…`
+                      : `2. Download Back Caption Sheet (${backDpi} DPI)`}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-full"
+                  disabled={exporting}
+                  onClick={onExportDuplexPdf}
+                >
+                  <Download size={15} />
+                  {exporting
+                    ? `Generating ${dpiLabel} PDF…`
+                    : `Download 2-Page Duplex ${dpiLabel} PDF`}
+                </button>
+              )}
+
+              <div className="field-row">
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={exporting}
+                  onClick={() => onExportCardPng('front')}
+                >
+                  <FileImage size={13} />
+                  Front {frontDpi} DPI PNG
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={exporting}
+                  onClick={() => onExportCardPng('back')}
+                >
+                  <FileImage size={13} />
+                  Back {backDpi} DPI PNG
+                </button>
+              </div>
+            </>
+          );
+        })()}
 
         <button
           type="button"

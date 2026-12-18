@@ -11,9 +11,31 @@ import {
   computeSheetImposition,
   renderSheetPage,
 } from '../engine/sheetComposer';
-import type { CardProject } from '../types';
+import type { CardProject, PrintConfig } from '../types';
 
-const PRINT_DPI = 300;
+export const NORMAL_PRINT_DPI = 300;
+export const HIGH_HOME_FRONT_DPI = 720;
+export const HIGH_BACK_DPI = 600;
+export const HIGH_KINKOS_DPI = 600;
+
+export function getExportDpis(
+  printConfig: Pick<PrintConfig, 'workflow' | 'printQuality'>
+): { frontDpi: number; backDpi: number } {
+  if (printConfig.printQuality !== 'high') {
+    return { frontDpi: NORMAL_PRINT_DPI, backDpi: NORMAL_PRINT_DPI };
+  }
+  if (printConfig.workflow === 'kinkos-duplex') {
+    return { frontDpi: HIGH_KINKOS_DPI, backDpi: HIGH_KINKOS_DPI };
+  }
+  return { frontDpi: HIGH_HOME_FRONT_DPI, backDpi: HIGH_BACK_DPI };
+}
+
+export function formatExportDpiLabel(
+  printConfig: Pick<PrintConfig, 'workflow' | 'printQuality'>
+): string {
+  const { frontDpi, backDpi } = getExportDpis(printConfig);
+  return frontDpi === backDpi ? `${frontDpi} DPI` : `${frontDpi}/${backDpi} DPI`;
+}
 
 function slugifyTitle(title: string): string {
   return (
@@ -39,7 +61,7 @@ function renderSheetToCanvas(
   project: CardProject,
   imageCache: ImageCache,
   side: 'front' | 'back',
-  dpi = PRINT_DPI
+  dpi: number
 ): { canvas: HTMLCanvasElement; widthIn: number; heightIn: number } {
   const plan = computeSheetImposition(project);
   const canvas = document.createElement('canvas');
@@ -91,8 +113,10 @@ export async function exportDuplexPdf(
   imageCache: ImageCache
 ): Promise<void> {
   await preloadProjectImages(project, imageCache);
-  const frontSheet = renderSheetToCanvas(project, imageCache, 'front');
-  const backSheet = renderSheetToCanvas(project, imageCache, 'back');
+  const { frontDpi, backDpi } = getExportDpis(project.printConfig);
+  const isHigh = project.printConfig.printQuality === 'high';
+  const frontSheet = renderSheetToCanvas(project, imageCache, 'front', frontDpi);
+  const backSheet = renderSheetToCanvas(project, imageCache, 'back', backDpi);
 
   const doc = new jsPDF({
     orientation:
@@ -102,7 +126,10 @@ export async function exportDuplexPdf(
     compress: true,
   });
 
-  const frontDataUrl = frontSheet.canvas.toDataURL('image/jpeg', 0.94);
+  const frontDataUrl = frontSheet.canvas.toDataURL(
+    'image/jpeg',
+    isHigh ? 0.97 : 0.94
+  );
   doc.addImage(
     frontDataUrl,
     'JPEG',
@@ -118,10 +145,10 @@ export async function exportDuplexPdf(
     [backSheet.widthIn, backSheet.heightIn],
     backSheet.widthIn > backSheet.heightIn ? 'landscape' : 'portrait'
   );
-  const backDataUrl = backSheet.canvas.toDataURL('image/jpeg', 0.94);
+  const backDataUrl = backSheet.canvas.toDataURL('image/png');
   doc.addImage(
     backDataUrl,
-    'JPEG',
+    'PNG',
     0,
     0,
     backSheet.widthIn,
@@ -134,7 +161,8 @@ export async function exportDuplexPdf(
     project.printConfig.workflow === 'kinkos-duplex'
       ? 'kinkos-duplex'
       : 'manual-duplex';
-  doc.save(`${slugifyTitle(project.title)}-${suffix}.pdf`);
+  const dpiTag = frontDpi === backDpi ? `${frontDpi}dpi` : `${frontDpi}-${backDpi}dpi`;
+  doc.save(`${slugifyTitle(project.title)}-${suffix}-${dpiTag}.pdf`);
 }
 
 export async function exportSplitFrontPdf(
@@ -142,7 +170,9 @@ export async function exportSplitFrontPdf(
   imageCache: ImageCache
 ): Promise<void> {
   await preloadProjectImages(project, imageCache);
-  const frontSheet = renderSheetToCanvas(project, imageCache, 'front');
+  const { frontDpi } = getExportDpis(project.printConfig);
+  const isHigh = project.printConfig.printQuality === 'high';
+  const frontSheet = renderSheetToCanvas(project, imageCache, 'front', frontDpi);
   const doc = new jsPDF({
     orientation:
       frontSheet.widthIn > frontSheet.heightIn ? 'landscape' : 'portrait',
@@ -150,7 +180,10 @@ export async function exportSplitFrontPdf(
     format: [frontSheet.widthIn, frontSheet.heightIn],
     compress: true,
   });
-  const frontDataUrl = frontSheet.canvas.toDataURL('image/jpeg', 0.95);
+  const frontDataUrl = frontSheet.canvas.toDataURL(
+    'image/jpeg',
+    isHigh ? 0.97 : 0.95
+  );
   doc.addImage(
     frontDataUrl,
     'JPEG',
@@ -161,7 +194,7 @@ export async function exportSplitFrontPdf(
     undefined,
     'FAST'
   );
-  doc.save(`${slugifyTitle(project.title)}-front-photo-sheet.pdf`);
+  doc.save(`${slugifyTitle(project.title)}-front-photo-sheet-${frontDpi}dpi.pdf`);
 }
 
 export async function exportSplitBackPdf(
@@ -169,8 +202,9 @@ export async function exportSplitBackPdf(
   imageCache: ImageCache
 ): Promise<void> {
   await preloadProjectImages(project, imageCache);
+  const { backDpi } = getExportDpis(project.printConfig);
   const backProject = getHomeSplitBackProject(project);
-  const backSheet = renderSheetToCanvas(backProject, imageCache, 'back');
+  const backSheet = renderSheetToCanvas(backProject, imageCache, 'back', backDpi);
   const doc = new jsPDF({
     orientation:
       backSheet.widthIn > backSheet.heightIn ? 'landscape' : 'portrait',
@@ -178,10 +212,11 @@ export async function exportSplitBackPdf(
     format: [backSheet.widthIn, backSheet.heightIn],
     compress: true,
   });
-  const backDataUrl = backSheet.canvas.toDataURL('image/jpeg', 0.94);
+  // Lossless PNG keeps fine serif caption text razor-sharp on laser printers
+  const backDataUrl = backSheet.canvas.toDataURL('image/png');
   doc.addImage(
     backDataUrl,
-    'JPEG',
+    'PNG',
     0,
     0,
     backSheet.widthIn,
@@ -189,7 +224,7 @@ export async function exportSplitBackPdf(
     undefined,
     'FAST'
   );
-  doc.save(`${slugifyTitle(project.title)}-back-captions-sheet.pdf`);
+  doc.save(`${slugifyTitle(project.title)}-back-captions-sheet-${backDpi}dpi.pdf`);
 }
 
 export async function exportSingleCardPng(
@@ -198,26 +233,28 @@ export async function exportSingleCardPng(
   side: 'front' | 'back'
 ): Promise<void> {
   await preloadProjectImages(project, imageCache);
+  const { frontDpi, backDpi } = getExportDpis(project.printConfig);
+  const dpi = side === 'front' ? frontDpi : backDpi;
   const { widthIn, heightIn } = getCardTrimDimensionsIn(project);
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(widthIn * PRINT_DPI);
-  canvas.height = Math.round(heightIn * PRINT_DPI);
+  canvas.width = Math.round(widthIn * dpi);
+  canvas.height = Math.round(heightIn * dpi);
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Unable to create PNG canvas');
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
   if (side === 'front') {
-    renderCardFront(ctx, project, imageCache, PRINT_DPI);
+    renderCardFront(ctx, project, imageCache, dpi);
   } else {
-    renderCardBack(ctx, project, imageCache, PRINT_DPI);
+    renderCardBack(ctx, project, imageCache, dpi);
   }
 
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, 'image/png')
   );
   if (!blob) throw new Error('PNG generation failed');
-  triggerBlobDownload(blob, `${slugifyTitle(project.title)}-${side}-300dpi.png`);
+  triggerBlobDownload(blob, `${slugifyTitle(project.title)}-${side}-${dpi}dpi.png`);
 }
 
 export async function renderPrintPagesDataUrls(
@@ -227,6 +264,7 @@ export async function renderPrintPagesDataUrls(
   includeBack: boolean
 ): Promise<Array<{ label: string; dataUrl: string; widthIn: number; heightIn: number }>> {
   await preloadProjectImages(project, imageCache);
+  const { frontDpi, backDpi } = getExportDpis(project.printConfig);
   const pages: Array<{
     label: string;
     dataUrl: string;
@@ -235,10 +273,13 @@ export async function renderPrintPagesDataUrls(
   }> = [];
 
   if (includeFront) {
-    const front = renderSheetToCanvas(project, imageCache, 'front');
+    const front = renderSheetToCanvas(project, imageCache, 'front', frontDpi);
     pages.push({
-      label: 'Front Sheet',
-      dataUrl: front.canvas.toDataURL('image/png'),
+      label: `Front Sheet (${frontDpi} DPI)`,
+      dataUrl:
+        frontDpi > NORMAL_PRINT_DPI
+          ? front.canvas.toDataURL('image/jpeg', 0.97)
+          : front.canvas.toDataURL('image/png'),
       widthIn: front.widthIn,
       heightIn: front.heightIn,
     });
@@ -249,9 +290,9 @@ export async function renderPrintPagesDataUrls(
       project.printConfig.workflow === 'home-split'
         ? getHomeSplitBackProject(project)
         : project;
-    const back = renderSheetToCanvas(backProject, imageCache, 'back');
+    const back = renderSheetToCanvas(backProject, imageCache, 'back', backDpi);
     pages.push({
-      label: 'Back Sheet',
+      label: `Back Sheet (${backDpi} DPI)`,
       dataUrl: back.canvas.toDataURL('image/png'),
       widthIn: back.widthIn,
       heightIn: back.heightIn,

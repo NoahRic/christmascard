@@ -1,7 +1,7 @@
 import heic2any from 'heic2any';
 import type { CardPhotoItem } from '../types';
 
-const MAX_LONG_EDGE_PX = 2400;
+const MAX_LONG_EDGE_PX = 4000;
 
 function isHeicFile(file: File): boolean {
   const name = file.name.toLowerCase();
@@ -52,7 +52,7 @@ export async function processPhotoFile(
     const converted = await heic2any({
       blob: file,
       toType: 'image/jpeg',
-      quality: 0.92,
+      quality: 0.95,
     });
     workingBlob = Array.isArray(converted) ? converted[0] : converted;
   }
@@ -77,7 +77,7 @@ export async function processPhotoFile(
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, 0, 0, targetW, targetH);
 
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
   const label = cleanLabelFromFilename(file.name) || `Moment ${fallbackIndex}`;
 
   return {
